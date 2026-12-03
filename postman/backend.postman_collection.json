@@ -1,0 +1,639 @@
+{
+  "info": {
+    "_postman_id": "b7f4c1a2-9d3e-4c5f-8a61-2f0e7c9d4b13",
+    "name": "CSS447 Backend API",
+    "description": "Коллекция для backend-сервиса CSS447 Document Library.\n\nБыстрый старт:\n1. Выбери окружение `CSS447 Backend` (файл backend.postman_environment.json) или оставь значения из переменных коллекции.\n2. Проверь `baseUrl` (по умолчанию `http://16.16.167.0:8000`).\n3. Запусти `01. Auth -> Register`, затем `01. Auth -> Login` — токен автоматически сохранится в переменную `token`.\n4. Запусти `02. Documents -> Upload` — ID документа сохранится в `docId`.\n5. Дальше `Get document`, `Get image`, `Search`, `Patch`, `Export`, `Delete` используют `{{docId}}`.\n\nВажно: `Upload` отправляет файл `../sample.png` (лежит в корне репозитория). Если Postman не найдёт файл, выбери его вручную в поле `file`.\n\nАвторизация: на уровне коллекции стоит Bearer `{{token}}`. У `health`, `register` и `login` явно выставлен `noauth`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://16.16.167.0:8000"
+    },
+    {
+      "key": "email",
+      "value": "student@example.edu"
+    },
+    {
+      "key": "password",
+      "value": "correct horse battery"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "docId",
+      "value": ""
+    },
+    {
+      "key": "q",
+      "value": "garbage"
+    }
+  ],
+  "item": [
+    {
+      "name": "00. Health",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('database is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Проверка API и соединения с PostgreSQL. Не требует токена."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "01. Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created or already exists', () => pm.expect([201, 409]).to.include(pm.response.code));",
+                  "if (pm.response.code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('returns user id', () => pm.expect(j.id).to.be.a('string').and.not.empty);",
+                  "  pm.test('returns normalized email', () => pm.expect(j.email).to.eql(pm.variables.replaceIn('{{email}}').toLowerCase()));",
+                  "}",
+                  "if (pm.response.code === 409) {",
+                  "  console.log('Пользователь уже существует — это нормально, переходи к Login.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Регистрация. Пароль минимум 8 символов. При повторном запуске вернёт 409 — это ожидаемо."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('access_token present', () => pm.expect(j.access_token).to.be.a('string').and.not.empty);",
+                  "pm.test('token_type is bearer', () => pm.expect(j.token_type).to.eql('bearer'));",
+                  "pm.collectionVariables.set('token', j.access_token);",
+                  "console.log('Токен сохранён в переменную token');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Логин. Тест-скрипт автоматически сохраняет access_token в переменную `token`."
+          },
+          "response": []
+        },
+        {
+          "name": "Me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('has id', () => pm.expect(j.id).to.be.a('string').and.not.empty);",
+                  "pm.test('has email', () => pm.expect(j.email).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Текущий пользователь по Bearer-токену."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Documents",
+      "item": [
+        {
+          "name": "Upload image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.response.to.have.status(202));",
+                  "const j = pm.response.json();",
+                  "pm.test('returns document id', () => pm.expect(j.id).to.be.a('string').and.not.empty);",
+                  "pm.test('status is queued', () => pm.expect(j.status).to.eql('queued'));",
+                  "pm.collectionVariables.set('docId', j.id);",
+                  "console.log('docId сохранён:', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "../sample.png",
+                  "description": "JPEG или PNG. Если Postman не нашёл файл, выбери sample.png вручную."
+                },
+                {
+                  "key": "title",
+                  "type": "text",
+                  "value": "Sample page",
+                  "description": "Необязательный заголовок. Если не указан, берётся имя файла без расширения."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents"
+              ]
+            },
+            "description": "Загрузка одной страницы (JPEG/PNG, до 5 MiB и 6 Мп). Возвращает 202 и ставит OCR-задачу в очередь. ID сохраняется в `docId`."
+          },
+          "response": []
+        },
+        {
+          "name": "List documents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('items is an array', () => pm.expect(j.items).to.be.an('array'));",
+                  "if (j.items.length > 0 && !pm.collectionVariables.get('docId')) {",
+                  "  pm.collectionVariables.set('docId', j.items[0].id);",
+                  "  console.log('docId взят из списка:', j.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents?limit=20&offset=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "1..100"
+                },
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "description": ">= 0"
+                }
+              ]
+            },
+            "description": "Список документов текущего пользователя, новые сверху."
+          },
+          "response": []
+        },
+        {
+          "name": "Search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('items is an array', () => pm.expect(j.items).to.be.an('array'));",
+                  "if (j.items.length > 0) {",
+                  "  pm.test('result has snippet', () => pm.expect(j.items[0].snippet).to.be.a('string'));",
+                  "  pm.collectionVariables.set('docId', j.items[0].id);",
+                  "  console.log('docId взят из поиска:', j.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/search?q={{q}}&limit=20&offset=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{q}}",
+                  "description": "Подстрока без учёта регистра; % и _ экранируются."
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Поиск только по готовым (`ready`) документам. Ищет по corrected_text, иначе по extracted_text."
+          },
+          "response": []
+        },
+        {
+          "name": "Get document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('has id', () => pm.expect(j.id).to.eql(pm.collectionVariables.get('docId')));",
+                  "pm.test('status is known', () => pm.expect(['queued', 'processing', 'ready', 'failed']).to.include(j.status));",
+                  "if (j.status === 'queued' || j.status === 'processing') {",
+                  "  console.log('Ещё обрабатывается (' + j.status + '), запусти запрос повторно через 1-2 секунды.');",
+                  "}",
+                  "if (j.status === 'failed') {",
+                  "  console.log('OCR упал: ' + j.last_error + '. Можно вызвать Retry.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{docId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "{{docId}}"
+              ]
+            },
+            "description": "Детали документа. Запускай повторно, пока `status` не станет `ready`. Тогда появятся extracted_text/corrected_text."
+          },
+          "response": []
+        },
+        {
+          "name": "Get original image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is an image', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\//));",
+                  "pm.test('not cached', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "image/png"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{docId}}/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "{{docId}}",
+                "image"
+              ]
+            },
+            "description": "Оригинал изображения. В Postman откроется превью (вкладка Body -> Preview)."
+          },
+          "response": []
+        },
+        {
+          "name": "Patch document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('returns document', () => pm.expect(j.id).to.eql(pm.collectionVariables.get('docId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Edited title\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{docId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "{{docId}}"
+              ]
+            },
+            "description": "Меняет title и/или corrected_text. corrected_text принимается только для ready-документа. Чтобы поправить текст, добавь в JSON поле corrected_text."
+          },
+          "response": []
+        },
+        {
+          "name": "Retry failed OCR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('accepted or not failed', () => pm.expect([202, 409]).to.include(pm.response.code));",
+                  "if (pm.response.code === 202) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('back to queued', () => pm.expect(j.status).to.eql('queued'));",
+                  "}",
+                  "if (pm.response.code === 409) {",
+                  "  console.log('Документ не в статусе failed — retry не требуется.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{docId}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "{{docId}}",
+                "retry"
+              ]
+            },
+            "description": "Повторный OCR только для документа в статусе `failed`. Иначе вернёт 409."
+          },
+          "response": []
+        },
+        {
+          "name": "Export text",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is plain text', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^text\\/plain/));",
+                  "pm.test('has attachment filename', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.match(/attachment; filename=/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{docId}}/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "{{docId}}",
+                "export"
+              ]
+            },
+            "description": "Скачивание эффективного текста (corrected_text, иначе extracted_text). Только для ready-документа."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));",
+                  "pm.collectionVariables.unset('docId');",
+                  "console.log('Документ удалён, docId очищен');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{docId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "{{docId}}"
+              ]
+            },
+            "description": "Удаляет документ и изображение. Очищает переменную docId."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
