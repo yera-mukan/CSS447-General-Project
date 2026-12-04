@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
-import { auth, Unauthorized } from "@/lib/api"
+import { apiBase, auth, Unauthorized } from "@/lib/api"
 import { errorText } from "@/lib/types"
 type Props = { signedIn: (email: string) => void; initialMode?: "login" | "register" }
 export function AccountAccess({ signedIn, initialMode = "login" }: Props) {
@@ -10,7 +10,7 @@ export function AccountAccess({ signedIn, initialMode = "login" }: Props) {
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!import.meta.env.VITE_API_BASE_URL) { setError("Account access requires a connected library server."); return }
+    if (!apiBase) { setError("Account access requires a connected library server."); return }
     const data = new FormData(event.currentTarget)
     const email = String(data.get("email")).trim()
     const password = String(data.get("password"))

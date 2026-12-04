@@ -3,6 +3,7 @@ import { Check, Download, FileText, Image as ImageIcon, Pencil, RotateCcw, Trash
 import { Button } from "./ui/button"
 import { Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle } from "./ui/dialog"
 import { Textarea } from "./ui/textarea"
+import { apiBase, exportText } from "@/lib/api"
 import { library } from "@/lib/library"
 import { errorText, maxAttempts, type Page } from "@/lib/types"
 import { Highlight,ImageView,StatusBadge,pageDate,pageType } from "./Document"
@@ -15,9 +16,11 @@ export function Review({page,query,close,refresh,notify}: {page:Page;query:strin
     setBusy(true);setError("")
     try {await fn();await refresh()} catch(e){setError(errorText(e))} finally {setBusy(false)}
   }
-  function download(){
-    const a=document.createElement("a"), url=URL.createObjectURL(new Blob([page.text],{type:"text/plain;charset=utf-8"}))
+  async function download(){
+    try {
+    const a=document.createElement("a"), url=URL.createObjectURL(apiBase ? await exportText(page.id) : new Blob([page.text],{type:"text/plain;charset=utf-8"}))
     a.href=url;a.download=page.title.replace(/[/\\]/g,"-")+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+    }catch(e){setError(errorText(e))}
   }
   return <Dialog open onOpenChange={open=>{if(!open && !busy)cancel()}}>
     <DialogContent className="review-dialog" showCloseButton={false}>
@@ -37,7 +40,7 @@ export function Review({page,query,close,refresh,notify}: {page:Page;query:strin
       <div className="review-actions"><Button variant="ghost" size="icon" disabled={busy} aria-label="Delete document" onClick={()=>setRemove(true)}><Trash2/></Button><div>
         {done && (edit ? <><Button variant="outline" disabled={busy} onClick={()=>setEdit(false)}>Cancel edit</Button><Button disabled={busy} onClick={()=>act(async()=>{await library.update(page.id,{text:draft});setEdit(false);notify("Text saved and searchable.")})}><Check/>Save text</Button></> :
           <><Button variant="outline" onClick={download}><Download/>Export text</Button><Button onClick={()=>{setDraft(page.text);setEdit(true)}}><Pencil/>Edit text</Button></>)}
-        {page.status==="failed" && page.attempts<maxAttempts && <Button disabled={busy} onClick={()=>act(()=>library.retry(page.id))}><RotateCcw/>Retry extraction</Button>}
+        {page.status==="failed" && (apiBase || page.attempts<maxAttempts) && <Button disabled={busy} onClick={()=>act(()=>library.retry(page.id))}><RotateCcw/>Retry extraction</Button>}
       </div></div>}
     </DialogContent>
   </Dialog>

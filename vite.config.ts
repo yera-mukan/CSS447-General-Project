@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import { fileURLToPath } from "node:url"
 export default defineConfig({
+  server: { proxy: { "/api/v1": { target: process.env.BACKEND_ORIGIN || "http://16.16.167.0:8000", changeOrigin: true } } },
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
 })

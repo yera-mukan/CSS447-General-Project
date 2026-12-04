@@ -11,7 +11,7 @@ import { AccountAccess } from "./components/Account"
 import { library } from "./lib/library"
 import { processQueue } from "./lib/local"
 import { ocrEndpoint } from "./lib/recognize"
-import { apiBase,auth,Unauthorized } from "./lib/api"
+import { apiBase,auth,detail,Unauthorized } from "./lib/api"
 import { errorText,statuses,type Page } from "./lib/types"
 function Choice({label,icon,items,value,onSelect}: {label:string;icon:React.ReactNode;items:Record<string,string>;value:string;onSelect:(v:string)=>void}) {
   return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" className="choice" aria-label={label+" filter or order"}>{icon}{items[value]}<ChevronDown className="chevron"/></Button></DropdownMenuTrigger>
@@ -37,10 +37,15 @@ function Workspace({email,expired}:{email:string;expired:()=>void}) {
     try {
       const [all,matched]=await Promise.all([library.list(),searchTerm?library.list(searchTerm):Promise.resolve(null)])
       if(token!==seq.current)return
-      setPages(all);setFound(matched??all);setError("")
+      if(apiBase && selected && all.some(p=>p.id===selected)) {
+        const full=await detail(selected)
+        if(token!==seq.current)return
+        all[all.findIndex(p=>p.id===selected)]=full
+      }
+      setPages(all);setFound(matched ? [...matched,...all.filter(p=>p.title.toLowerCase().includes(searchTerm.toLowerCase()) && !matched.some(m=>m.id===p.id))] : all);setError("")
     }catch(e){if(token===seq.current){if(e instanceof Unauthorized)expired();else setError(errorText(e))}}
     finally {if(token===seq.current)setLoading(false)}
-  },[searchTerm,expired])
+  },[searchTerm,expired,selected])
   useEffect(()=>{const id=setTimeout(()=>setSearchTerm(query.trim()),120);return()=>clearTimeout(id)},[query])
   useEffect(()=>{void refresh();window.addEventListener("focus",refresh);return()=>{seq.current++;window.removeEventListener("focus",refresh)}},[refresh])
   const jobs=pages.some(p=>p.status==="queued"||p.status==="processing")
@@ -100,6 +105,7 @@ function Workspace({email,expired}:{email:string;expired:()=>void}) {
 export default function App() {
   const [session,setSession]=useState<string | null | undefined>(apiBase?undefined:""),[error,setError]=useState("")
   const expired=useCallback(()=>setSession(null),[])
+  useEffect(()=>{window.addEventListener("library-signed-out",expired);return()=>window.removeEventListener("library-signed-out",expired)},[expired])
   const check=useCallback(async()=>{setError("");try{setSession((await auth.session()).email)}catch(e){if(e instanceof Unauthorized)expired();else setError(errorText(e))}},[expired])
   useEffect(()=>{if(apiBase)void check()},[check])
   if(session===undefined)return <main className="empty">{error?<>{error}<Button onClick={check}>Try again</Button></>:<LoaderCircle className="spin"/>}</main>
