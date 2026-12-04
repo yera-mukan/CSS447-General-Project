@@ -1,4 +1,3 @@
-import { ServiceHealth } from "@/components/ServiceHealth"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { AlignJustify, ArrowDownWideNarrow, Check, ChevronDown, CircleHelp, FileImage, Files, FolderOpen, Grid2X2, Laptop, ListFilter, LoaderCircle, LogOut, Plus, Search, Star, UserRound, X } from "lucide-react"
 import { Button } from "./components/ui/button"
@@ -99,7 +98,7 @@ function Workspace({email,expired}:{email:string;expired:()=>void}) {
     {upload&&<Upload close={()=>setUpload(false)} added={async page=>{setUpload(false);clear();setSort("new");await refresh();setSelected(page.id);setNotice("Page added to the queue.")}}/>}
     {active&&<Review key={active.id} page={active} query={searchTerm} close={()=>setSelected(null)} refresh={refresh} notify={setNotice}/>}
 
-    {help&&<Dialog open onOpenChange={v=>{if(!v)setHelp(false)}}><DialogContent><DialogHeader><DialogTitle>About this library</DialogTitle><DialogDescription>{apiBase?"Your saved pages belong to your signed-in account.":ocrEndpoint ? "Images are sent to the configured OCR service. Your images and saved text are stored in this browser." : "The six example pages are yours to explore. New uploads are processed and saved in this browser on this device. Clearing site data removes your local library."}</DialogDescription></DialogHeader>{apiBase && <ServiceHealth/>}<Button onClick={()=>setHelp(false)}>Done</Button></DialogContent></Dialog>}
+    {help&&<Dialog open onOpenChange={v=>{if(!v)setHelp(false)}}><DialogContent><DialogHeader><DialogTitle>About this library</DialogTitle><DialogDescription>{apiBase?"Your saved pages belong to your signed-in account.":ocrEndpoint ? "Images are sent to the configured OCR service. Your images and saved text are stored in this browser." : "The six example pages are yours to explore. New uploads are processed and saved in this browser on this device. Clearing site data removes your local library."}</DialogDescription></DialogHeader><Button onClick={()=>setHelp(false)}>Done</Button></DialogContent></Dialog>}
     {notice&&<div className="toast" role="status"><Check/>{notice}</div>}
   </>
 }

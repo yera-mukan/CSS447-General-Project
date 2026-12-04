@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 const backend = { target: process.env.BACKEND_ORIGIN || "http://16.16.167.0:8000", changeOrigin: true }
 
 export default defineConfig({
-  server: { proxy: { "/api/v1": backend, "/health": backend } },
+  server: { proxy: { "/api/v1": backend } },
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
 })
