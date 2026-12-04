@@ -1,0 +1,16 @@
+services:
+  api:
+    command: ["uv", "run", "uvicorn", "ui_host:app", "--host", "0.0.0.0", "--port", "8000"]
+    volumes:
+      - type: bind
+        source: ${FRONTEND_DIR:?Set FRONTEND_DIR to the absolute frontend release directory}/dist
+        target: /app/frontend-dist
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${FRONTEND_DIR:?Set FRONTEND_DIR to the absolute frontend release directory}/deploy/ui_host.py
+        target: /app/ui_host.py
+        read_only: true
+        bind:
+          create_host_path: false
