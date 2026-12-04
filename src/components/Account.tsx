@@ -1,3 +1,4 @@
+import { ServiceHealth } from "@/components/ServiceHealth"
 import { useState, type FormEvent } from "react"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
@@ -42,6 +43,7 @@ export function AccountAccess({ signedIn, initialMode = "login" }: Props) {
       <Button disabled={busy}>{busy ? "Please wait…" : registering ? "Create account" : "Sign in"}</Button>
     </form>
     <p className="account-switch">{registering ? "Already have an account?" : "Don’t have an account?"} <a href={registering ? "/login" : "/register"}>{registering ? "Sign in" : "Create an account"}</a></p><a href="/">Back to library</a>
+    {apiBase && <ServiceHealth/>}
   </main>
 }
 export const SignIn = AccountAccess
